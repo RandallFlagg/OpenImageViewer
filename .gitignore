@@ -387,3 +387,5 @@ MigrationBackup/
 out/
 build/
 /publish-wsl
+build-linux/
+OIVLib/Renderers/OIVVKRenderer/Generated/

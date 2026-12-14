@@ -1,0 +1,21 @@
+FROM voidlinux/musl:latest
+
+RUN xbps-install -S --noninteractive \
+    gcc \
+    g++ \
+    cmake \
+    ninja \
+    git \
+    pkgconf \
+    wayland \
+    wayland-protocols \
+    mesa \
+    mesa-egl \
+    vulkan-headers \
+    glslang \
+    shaderc \
+    gtk3 \
+    pango \
+    fontconfig \
+    xkbcommon \
+    dbus
