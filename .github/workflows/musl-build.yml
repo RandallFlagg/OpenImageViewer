@@ -26,4 +26,4 @@ jobs:
           fi
       - name: Run musl build (source mounted)
         run: |
-          docker run --rm -v "$PWD":/src oiv-musl sh -c "cd /src && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOIV_BUILD_RENDERER_GL=OFF -DOIV_VULKAN_INCLUDE_DIR=/usr/include -DOIV_GLSLC=/usr/bin/glslc && cmake --build build -j \$(nproc)"
+          docker run --rm -v "$PWD":/src oiv-musl sh -c "cd /src && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOIV_BUILD_RENDERER_GL=OFF -DOIV_VULKAN_INCLUDE_DIR=/usr/include -DOIV_GLSLC=/usr/bin/glslc && cmake --build build -j $${nproc}"
