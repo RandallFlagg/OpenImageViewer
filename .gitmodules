@@ -3,7 +3,7 @@
 	url = https://github.com/TheNicker/LLUtils.git
 [submodule "External/ImageCodec"]
 	path = External/ImageCodec
-	url = https://github.com/OpenImageViewer/ImageCodec.git
+	url = git@github.com:RandallFlagg/ImageCodec.git
 [submodule "External/ExoticNumbers"]
 	path = External/ExoticNumbers
 	url = https://github.com/OpenImageViewer/ExoticNumbers.git
