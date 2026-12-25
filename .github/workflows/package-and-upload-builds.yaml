@@ -28,13 +28,7 @@ jobs:
   build-package:
     name: Build ${{ matrix.platform }} release package
     # Manual runs bypass CI validation; automatic runs require a successful push build on the release branch.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == (vars.SNAPSHOT_RELEASE_BRANCH || 'master')
-      )
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
