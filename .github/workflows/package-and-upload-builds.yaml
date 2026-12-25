@@ -420,4 +420,4 @@ jobs:
           -Title $env:RELEASE_TITLE
           -Prerelease ([bool]::Parse($env:PRERELEASE))
           -MutableTag ([bool]::Parse($env:PRERELEASE))
-          -Archives @($env:WINDOWS_RUNTIME_ARCHIVE_PATH, $env:LINUX_GLIBC_ARCHIVE_PATH, $env:LINUX_MUSL_ARCHIVE_PATH, $env:WINDOWS_WLX_ARCHIVE_PATH, $env:WINDOWS_SYMBOLS_ARCHIVE_PATH, $env:LINUX_GLIBC_SYMBOLS_ARCHIVE_PATH, $env:LINUX_MUSL_SYMBOLS_ARCHIVE_PATH, $env:WINDOWS_WLX_SYMBOLS_ARCHIVE_PATH) + @(Get-ChildItem -LiteralPath "release-package" -Recurse -File -Filter *.AppImage | ForEach-Object { $_.FullName })
+          -Archives (@($env:WINDOWS_RUNTIME_ARCHIVE_PATH, $env:LINUX_GLIBC_ARCHIVE_PATH, $env:LINUX_MUSL_ARCHIVE_PATH, $env:WINDOWS_WLX_ARCHIVE_PATH, $env:WINDOWS_SYMBOLS_ARCHIVE_PATH, $env:LINUX_GLIBC_SYMBOLS_ARCHIVE_PATH, $env:LINUX_MUSL_SYMBOLS_ARCHIVE_PATH, $env:WINDOWS_WLX_SYMBOLS_ARCHIVE_PATH) + @(Get-ChildItem -LiteralPath "release-package" -Recurse -File -Filter *.AppImage | ForEach-Object { $_.FullName }))
