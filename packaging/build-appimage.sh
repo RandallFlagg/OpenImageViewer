@@ -33,7 +33,7 @@ test -x "${BIN_DIR}/OIViewer" || { echo "Error: OIViewer executable not found in
 test -d "${BIN_DIR}/Resources" || { echo "Error: Resources directory not found in $BIN_DIR" >&2; exit 1; }
 test -f "$ICON_SRC" || { echo "Error: icon not found at $ICON_SRC" >&2; exit 1; }
 
-VERSION="$("${BIN_DIR}/OIViewer" --version 2>/dev/null | head -n1 | awk '{print $NF}')"
+VERSION="$("${BIN_DIR}/OIViewer" --version 2>/dev/null | head -n1 | awk '{print $NF}')" 2>/dev/null || true
 VERSION="${VERSION:-0.19.0}"
 
 WORK="$(mktemp -d)"
