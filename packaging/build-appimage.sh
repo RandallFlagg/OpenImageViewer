@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Package a prebuilt OIViewer Linux build as an AppImage.
+#
+# Usage:
+#   ./packaging/build-appimage.sh <bin_dir> <output_appimage> <glibc|musl>
+#
+# <bin_dir> must contain the OIViewer executable, its shared libraries
+# (*.so*), and a Resources/ directory (the layout produced by the build).
+#
+# glibc AppImages are assembled with linuxdeploy, which also rewrites RPATH.
+# musl AppImages use appimagetool directly (linuxdeploy is a glibc binary and
+# cannot run on a musl runtime), so the AppRun script sets LD_LIBRARY_PATH.
+#
+# Output: <output_appimage>
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(dirname "$SCRIPT_DIR")"
+APP_ID="org.openimageviewer.OIViewer"
+ICON_SRC="${REPO_DIR}/OIViewer/AppIcons/OIVIconRelease.png"
+
+BIN_DIR="${1:?Usage: $0 <bin_dir> <output_appimage> <glibc|musl>}"
+OUTPUT_APPIAS="${2:?Usage: $0 <bin_dir> <output_appimage> <glibc|musl>}"
+LIBRARY="${3:?Usage: $0 <bin_dir> <output_appimage> <glibc|musl>}"
+
+case "$LIBRARY" in
+    glibc|musl) ;;
+    *) echo "Error: library must be 'glibc' or 'musl', got '$LIBRARY'" >&2; exit 1 ;;
+esac
+
+test -x "${BIN_DIR}/OIViewer" || { echo "Error: OIViewer executable not found in $BIN_DIR" >&2; exit 1; }
+test -d "${BIN_DIR}/Resources" || { echo "Error: Resources directory not found in $BIN_DIR" >&2; exit 1; }
+test -f "$ICON_SRC" || { echo "Error: icon not found at $ICON_SRC" >&2; exit 1; }
+
+VERSION="$("${BIN_DIR}/OIViewer" --version 2>/dev/null | head -n1 | awk '{print $NF}')"
+VERSION="${VERSION:-0.19.0}"
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+APPDIR="${WORK}/AppDir"
+
+echo "=== Assembling AppDir (OIViewer ${VERSION}, ${LIBRARY}) ==="
+mkdir -p "${APPDIR}/usr/bin"
+mkdir -p "${APPDIR}/usr/share/applications"
+mkdir -p "${APPDIR}/usr/share/icons/hicolor/256x256/apps"
+mkdir -p "${APPDIR}/usr/share/metainfo"
+
+# Binary and shared libraries, flat in usr/bin with a runtime-library AppRun.
+cp "${BIN_DIR}/OIViewer" "${APPDIR}/usr/bin/OIViewer"
+shopt -s nullglob
+libs=("${BIN_DIR}"/*.so*)
+shopt -u nullglob
+if [ ${#libs[@]} -gt 0 ]; then
+    cp "${libs[@]}" "${APPDIR}/usr/bin/"
+fi
+cp -R "${BIN_DIR}/Resources" "${APPDIR}/usr/bin/Resources"
+chmod +x "${APPDIR}/usr/bin/OIViewer"
+
+# Desktop entry, icon, and metainfo.
+cp "${SCRIPT_DIR}/oiviewer.desktop" "${APPDIR}/usr/share/applications/${APP_ID}.desktop"
+cp "$ICON_SRC" "${APPDIR}/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png"
+cp "${SCRIPT_DIR}/oiviewer.metainfo.xml" "${APPDIR}/usr/share/metainfo/${APP_ID}.metainfo.xml"
+
+# AppRun launches the binary and points the loader at the bundled libraries.
+cat > "${APPDIR}/AppRun" <<'APPEOF'
+#!/usr/bin/env bash
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+export LD_LIBRARY_PATH="${HERE}/usr/bin:${LD_LIBRARY_PATH:-}"
+exec "${HERE}/usr/bin/OIViewer" "$@"
+APPEOF
+chmod +x "${APPDIR}/AppRun"
+
+# appimagetool expects the desktop entry and icon at the AppDir root.
+cp "${SCRIPT_DIR}/oiviewer.desktop" "${APPDIR}/${APP_ID}.desktop"
+cp "$ICON_SRC" "${APPDIR}/${APP_ID}.png"
+
+mkdir -p "$(dirname "$OUTPUT_APPIAS")"
+echo "Output: ${OUTPUT_APPIAS}"
+
+if [ "$LIBRARY" = "musl" ]; then
+    echo "=== Building musl AppImage with appimagetool ==="
+    wget -q -O "${WORK}/appimagetool" \
+        "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+    chmod +x "${WORK}/appimagetool"
+    ARCH=x86_64 "${WORK}/appimagetool" "${APPDIR}" "${OUTPUT_APPIAS}"
+else
+    echo "=== Building glibc AppImage with linuxdeploy ==="
+    LINUXDEPLOY="${LINUXDEPLOY:-}"
+    if [ -z "$LINUXDEPLOY" ]; then
+        LINUXDEPLOY="${WORK}/linuxdeploy-x86_64.AppImage"
+        wget -q -O "$LINUXDEPLOY" \
+            "https://github.com/linuxdeploy/linuxdeploy/releases/latest/download/linuxdeploy-x86_64.AppImage"
+        chmod +x "$LINUXDEPLOY"
+    fi
+    outdir="${WORK}/out"
+    mkdir -p "$outdir"
+    ( cd "$outdir" && "${LINUXDEPLOY}" \
+        --appdir "${APPDIR}" \
+        --desktop-file "${APPDIR}/usr/share/applications/${APP_ID}.desktop" \
+        --icon-file "${APPDIR}/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png" \
+        --output appimage )
+    built="$(find "$outdir" -maxdepth 1 -name '*.AppImage' -type f | head -n1)"
+    test -n "$built" || { echo "Error: linuxdeploy did not produce an AppImage" >&2; exit 1; }
+    mv "$built" "${OUTPUT_APPIAS}"
+fi
+
+echo ""
+echo "=== Done: ${OUTPUT_APPIAS} ==="
