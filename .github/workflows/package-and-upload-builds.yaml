@@ -205,7 +205,7 @@ jobs:
           if [[ "$OFFICIAL_RELEASE" != 'true' ]]; then
             package_version="$package_version.$revision-$short_hash"
           fi
-          ./packaging/build-appimage.sh publish/bin "OIViewer-${package_version}-glibc-x86_64.AppImage" glibc
+          ./packaging/build-appimage.sh publish/bin "publish/OIViewer-${package_version}-glibc-x86_64.AppImage" glibc
 
       - name: Mark glibc runtime and symbols packages
         if: matrix.platform == 'Linux'
@@ -313,7 +313,7 @@ jobs:
           if [[ "$OFFICIAL_RELEASE" != 'true' ]]; then
             package_version="$package_version.$revision-$short_hash"
           fi
-          ./packaging/build-appimage.sh build/bin "OIViewer-${package_version}-musl-x86_64.AppImage" musl
+          ./packaging/build-appimage.sh build/bin "publish/OIViewer-${package_version}-musl-x86_64.AppImage" musl
 
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v4
